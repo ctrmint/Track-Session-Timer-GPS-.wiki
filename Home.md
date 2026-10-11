@@ -70,7 +70,8 @@ identical SH1.0 4-pin sockets. The UART block's rear label reads `UART, GND, 3v3
 **The I2C block's pin order has never been reported.** If its power ordering differs, a
 board-to-board cable puts 3.3 V onto a data line. Read the label before plugging anything
 in. Tracked in
-[#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9).
+[#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9), with the wiring it
+affects on the **[Hardware](Hardware)** page.
 
 ### Capturing a boot log needs DTR held low, or you get silence
 
@@ -154,7 +155,7 @@ pack build fails rather than shipping a promotion that does not meet this. Full 
 | Contributing a circuit | [TRACK_CONTRIBUTIONS.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/TRACK_CONTRIBUTIONS.md) |
 | Touching GNSS, fix quality, or lap timing | [GNSS_AND_LAP_TIMING.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/GNSS_AND_LAP_TIMING.md) |
 | Changing screens or driver-facing text | [NAVIGATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/NAVIGATION.md), [UI_UX.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/UI_UX.md), [UI_FOUNDATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/UI_FOUNDATION.md) |
-| Wiring, power, antenna, or enclosure | [HARDWARE_INTEGRATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_INTEGRATION.md), [HARDWARE_BOM.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_BOM.md) |
+| Wiring, power, antenna, or enclosure | **[Hardware](Hardware)** on this wiki, then [HARDWARE_INTEGRATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_INTEGRATION.md) and [HARDWARE_BOM.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_BOM.md) |
 | Understanding a structural decision | [docs/decisions/](https://github.com/ctrmint/Track-Session-Timer-GPS-/tree/main/docs/decisions) |
 | Checking what is claimed to be tested | [TEST_PLAN.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/TEST_PLAN.md) |
 | Understanding the limits of a GPS lap timer | [SAFETY_AND_LIMITATIONS.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/SAFETY_AND_LIMITATIONS.md) |
