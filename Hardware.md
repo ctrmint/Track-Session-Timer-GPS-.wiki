@@ -7,19 +7,24 @@ and
 [docs/HARDWARE_INTEGRATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_INTEGRATION.md);
 this page is the orientation and the warnings.
 
-## The receiver is connected, and it works
+## The receiver is connected, configured, and producing fixes
 
-As of 13 October 2026 the Qwiic cable has arrived, the receiver is on the I2C socket, and
-the device talks to it. Nothing was damaged in the process.
+As of 13 October 2026 the Qwiic cable has arrived, the receiver is on the I2C socket, and the
+device configures it at boot and reads accepted fixes from it: **20 Hz as configured, 49
+frames, 49 accepted, 0 rejected, on 15 satellites.** Nothing was damaged connecting it.
 
-The receiver is **not yet producing fixes the firmware can use**, for exactly one reason: it
-is in its factory default, which emits NMEA, and the firmware parses UBX. So the bytes
-arrive and no frame parses. Configuring it is
-[#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16), and that single step
-is now what stands between this device and a lap time.
+The firmware configures the receiver itself, because a NEO-M9N in its factory default emits
+NMEA and this firmware parses UBX. `UBX-CFG-VALSET` enables NAV-PVT on I2C, silences NMEA
+and sets the rate — written to RAM, battery-backed RAM and flash, so it survives a power
+cycle rather than working only until the device is unplugged.
 
-The NMEA it sends shows the receiver already has a **valid fix indoors**, on multiple
-constellations. Acquisition and the antenna are not going to be the hard part.
+Two things worth noting from bring-up:
+
+- the antenna is doing its job. A **valid fix indoors** on 15-16 satellites across multiple
+  constellations, within a second of boot
+- **25 Hz on four constellations is real.** Measured at 25.3 frames/s when configured for a
+  40 ms period, which confirms the part choice below rather than taking it on trust. 20 Hz is
+  what runs, per [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)
 
 ### The socket warning, and what became of it
 
@@ -180,27 +185,27 @@ make it into the catalog.
 | QMI8658 IMU, gyro-tracked attitude, G recording | working |
 | Boot log capture over USB | working |
 | I2C transport and DDC protocol | **working on hardware.** The receiver answers at `0x42` and its bytes reach the pipeline |
-| **GNSS fixes** | **not yet.** The receiver is healthy and has a fix, but emits NMEA where the firmware parses UBX, so nothing parses ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)) |
+| **GNSS fixes** | **working.** 20 Hz, configured at boot and acknowledged, every frame accepted |
+| Receiver configuration surviving a power cycle | written to flash and acknowledged, **not yet observed** across an actual unplug |
 | RTC | present, not driven |
 | Vehicle power path, enclosure, antenna mounting | not built |
 
 ## What happens next
 
-1. **Configure the receiver to emit UBX NAV-PVT and silence NMEA**
-   ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)). Everything below
-   waits behind this one step. The M9N takes `UBX-CFG-VALSET` with configuration keys, not
-   the `UBX-CFG-MSG` of older u-blox guides — and the configuration must be written
-   somewhere that survives a power cycle, or the device works on the bench and fails in the
-   car.
-2. Check **GPS Only**: a satellite count that climbs, then a fix
+1. **Wire the timing engine to the fix queue.** Nothing consumes it, so no lap can be timed
+   however good the fixes are. This is the critical path, and it is software
+   ([#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18)).
+2. Check **GPS Only** on the device and confirm it reads out a live receiver
    ([#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178)).
-3. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
+3. Unplug the board and confirm the receiver's configuration survived, rather than trusting
+   that the flash layer took.
+4. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
    prove the logic; they do not prove the wiring
    ([#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18)).
-4. Select Donington Park and confirm the timing engine arms
+5. Select Donington Park and confirm the timing engine arms
    ([#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139)).
-5. Drive the Test Circuit and capture its gates on the device
+6. Drive the Test Circuit and capture its gates on the device
    ([#184](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/184),
    [#37](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/37)).
-6. Only then the UART stage, which needs soldering and the console moved first
+7. Only then the UART stage, which needs soldering and the console moved first
    ([ADR-005](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/decisions/ADR-005-gnss-transport.md)).

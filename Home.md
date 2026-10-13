@@ -15,20 +15,20 @@ the authoritative detail; every link below points into it.
 | microSD card, settings, session lifecycle | working, survives power cycle |
 | IMU, gyro-tracked attitude, G recording | working |
 | Session logging and Review | working |
-| **GNSS transport** | **working on hardware.** The receiver answers over I2C and its bytes reach the pipeline |
-| **GNSS fixes** | **not yet** — the receiver emits NMEA where the firmware parses UBX ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)) |
-| Lap timing engine, lap state machine | built and host-tested, never seen a fix |
+| **GNSS** | **working on hardware.** 20 Hz accepted fixes, every frame passing the quality gate |
+| Lap timing engine, lap state machine | built and host-tested, **never seen a fix** — nothing consumes the fix queue yet |
 
-GNSS is the critical path, and as of 13 October 2026 it is one configuration step from
-working. The receiver is connected over I2C and the device talks to it: the bus carries its
-traffic and the boot log reports what arrives, stage by stage.
+**GNSS works.** As of 13 October 2026 the receiver is connected over I2C, configured by the
+firmware at boot, and delivering accepted fixes on hardware: 20 Hz as configured, 49 frames,
+49 accepted, 0 rejected, on 15 satellites.
 
-What it does not do yet is produce a fix the firmware can use, for exactly one reason. The
-receiver is in its factory default, which emits NMEA, and the firmware parses UBX — so the
-bytes arrive and no frame parses. The NMEA itself shows the receiver already holds a **valid
-fix indoors** on multiple constellations, so the antenna and acquisition are not the
-problem. Configuring it is [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16),
-and that single step is now what stands between this device and a lap time.
+The critical path has moved. What stands between this device and a lap time is no longer
+hardware — it is that **nothing consumes the fix queue**. The timing engine, lap state
+machine and logger are all built and host-tested and have still never seen a fix. That is
+software, and it is next.
+
+Getting here cost two bugs worth knowing about, both found only because real hardware was
+attached. See [the traps](#things-that-will-bite-you).
 
 Track geometry is further along than it was. Two definitions can arm the timing engine —
 **Donington Park GP and National** — against 22 in the UK pack that cannot, plus a road-loop
@@ -79,6 +79,24 @@ confirmation it was fitted and answering. It never was.
 The **stage lines** that follow it are the ones that report a receiver, and they name the
 cause rather than collapsing everything into "no fix". Details on the
 **[Hardware](Hardware)** page.
+
+### A field that looks like a correction and is not
+
+UBX-NAV-PVT has a `nano` field that reads exactly like a sub-millisecond correction to the
+time of week. It is not: it is the fractional part of the **UTC second** in the same
+message's date and time fields, and it ranges a full second either way. The time of week
+already carries its own sub-second part, so adding the two double-counts the fraction.
+
+Folded into the measurement timestamp, it made time run **backwards** — 760 ms into the past
+on frames with zero checksum errors. Two symptoms followed that looked unrelated: about half
+of every epoch refused as non-monotonic, and a derived fix rate of exactly half the
+configured one. The receiver had been delivering its configured rate throughout.
+
+**The test asserted the bug.** `test_ubx_parser.cpp` expected the stray term to be present,
+because it was written from the same misreading as the code — so the test agreed with the
+defect rather than catching it. A zero-initialised payload has `nano` of zero, which is why
+a realistic fixture would have failed on day one and this one could not.
+[#193](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/193).
 
 ### A receiver in its factory default looks broken
 
@@ -182,7 +200,7 @@ pack build fails rather than shipping a promotion that does not meet this. Full 
 
 | Blocked on | Issues |
 |---|---|
-| **Configuring the receiver to emit UBX** — satellite count climbing to a fix, the gap counter tripping on-device, a promoted circuit arming the engine. This is the one that gates the rest | [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16), then [#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178), [#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18), [#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139) |
+| **Nothing consuming the fix queue** — the timing engine is not wired to it, so no lap can be timed however good the fixes are. Software, and the critical path now | [#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18), [#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139) |
 | **Driving a circuit** — one lap time per lap, heading discrimination, lane position, a lap readable in Review | [#184](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/184), [#53](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/53) |
 | **Reading the board's label** — the I2C socket's pin order, now used successfully but still never read | [#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9) |
 
