@@ -18,13 +18,20 @@ NMEA and this firmware parses UBX. `UBX-CFG-VALSET` enables NAV-PVT on I2C, sile
 and sets the rate — written to RAM, battery-backed RAM and flash, so it survives a power
 cycle rather than working only until the device is unplugged.
 
-Two things worth noting from bring-up:
+Three things worth noting from bring-up:
 
 - the antenna is doing its job. A **valid fix indoors** on 15-16 satellites across multiple
   constellations, within a second of boot
 - **25 Hz on four constellations is real.** Measured at 25.3 frames/s when configured for a
   40 ms period, which confirms the part choice below rather than taking it on trust. 20 Hz is
   what runs, per [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)
+- **whether a configuration persists cannot be tested by power-cycling the board.** The
+  firmware configures on every boot, so a receiver that kept its settings and one that
+  reverted behave identically from the first fix onwards, and the power-on boot overwrites
+  the evidence before anything looks. Looking *before* writing does not fix it either: that
+  is only evidence if the receiver actually lost power, and a power-on boot's log cannot be
+  captured on this hardware at all. The answer comes from asking the receiver what is in its
+  flash layer with `UBX-CFG-VALGET`, which needs no power cycle and no listener
 
 ### The socket warning, and what became of it
 
@@ -186,7 +193,7 @@ make it into the catalog.
 | Boot log capture over USB | working |
 | I2C transport and DDC protocol | **working on hardware.** The receiver answers at `0x42` and its bytes reach the pipeline |
 | **GNSS fixes** | **working.** 20 Hz, configured at boot and acknowledged, every frame accepted |
-| Receiver configuration surviving a power cycle | written to flash and acknowledged, **not yet observed** across an actual unplug |
+| Receiver configuration surviving a power cycle | **confirmed.** Read back from the receiver's flash layer: nav-pvt on, nmea off, 50 ms |
 | RTC | present, not driven |
 | Vehicle power path, enclosure, antenna mounting | not built |
 
@@ -197,15 +204,13 @@ make it into the catalog.
    ([#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18)).
 2. Check **GPS Only** on the device and confirm it reads out a live receiver
    ([#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178)).
-3. Unplug the board and confirm the receiver's configuration survived, rather than trusting
-   that the flash layer took.
-4. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
+3. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
    prove the logic; they do not prove the wiring
    ([#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18)).
-5. Select Donington Park and confirm the timing engine arms
+4. Select Donington Park and confirm the timing engine arms
    ([#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139)).
-6. Drive the Test Circuit and capture its gates on the device
+5. Drive the Test Circuit and capture its gates on the device
    ([#184](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/184),
    [#37](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/37)).
-7. Only then the UART stage, which needs soldering and the console moved first
+6. Only then the UART stage, which needs soldering and the console moved first
    ([ADR-005](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/decisions/ADR-005-gnss-transport.md)).
