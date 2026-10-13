@@ -15,14 +15,20 @@ the authoritative detail; every link below points into it.
 | microSD card, settings, session lifecycle | working, survives power cycle |
 | IMU, gyro-tracked attitude, G recording | working |
 | Session logging and Review | working |
-| **GNSS** | **built and host-tested, never met a receiver** |
+| **GNSS transport** | **working on hardware.** The receiver answers over I2C and its bytes reach the pipeline |
+| **GNSS fixes** | **not yet** — the receiver emits NMEA where the firmware parses UBX ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)) |
 | Lap timing engine, lap state machine | built and host-tested, never seen a fix |
 
-GNSS is the critical path. The whole chain is in the firmware and linked in — an I2C
-transport, a UBX parser, a fix-quality gate, and a pipeline that counts every way a fix can
-go missing — and the boot log confirms `gnss: transport attached over i2c`. But **no part of
-it has met a real receiver**. The receiver and antenna are in hand; the Qwiic cables are
-not. Until they arrive the device is a session timer that cannot time a lap.
+GNSS is the critical path, and as of 13 October 2026 it is one configuration step from
+working. The receiver is connected over I2C and the device talks to it: the bus carries its
+traffic and the boot log reports what arrives, stage by stage.
+
+What it does not do yet is produce a fix the firmware can use, for exactly one reason. The
+receiver is in its factory default, which emits NMEA, and the firmware parses UBX — so the
+bytes arrive and no frame parses. The NMEA itself shows the receiver already holds a **valid
+fix indoors** on multiple constellations, so the antenna and acquisition are not the
+problem. Configuring it is [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16),
+and that single step is now what stands between this device and a lap time.
 
 Track geometry is further along than it was. Two definitions can arm the timing engine —
 **Donington Park GP and National** — against 22 in the UK pack that cannot, plus a road-loop
@@ -63,15 +69,27 @@ confidence in the product. Its host tests are still run and still useful.
 
 Each of these was discovered the hard way and cost real time.
 
-### The I2C socket's pin order is unknown
+### "Transport attached" does not mean a receiver is there
 
-**This is the one step that can destroy a board.** The Waveshare has two physically
-identical SH1.0 4-pin sockets. The UART block's rear label reads `UART, GND, 3v3, TX, RX`.
-**The I2C block's pin order has never been reported.** If its power ordering differs, a
-board-to-board cable puts 3.3 V onto a data line. Read the label before plugging anything
-in. Tracked in
-[#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9), with the wiring it
-affects on the **[Hardware](Hardware)** page.
+`gnss: transport attached over i2c` means only that the I2C driver accepted an address —
+`i2c_master_bus_add_device` never talks to the chip. For most of this project that line was
+the *only* thing the firmware said about the receiver, which made it easy to read as
+confirmation it was fitted and answering. It never was.
+
+The **stage lines** that follow it are the ones that report a receiver, and they name the
+cause rather than collapsing everything into "no fix". Details on the
+**[Hardware](Hardware)** page.
+
+### A receiver in its factory default looks broken
+
+The M9N ships emitting NMEA, and this firmware parses UBX. The symptom is bytes arriving,
+nothing parsing, and **zero checksum errors** — which is confusing, because a stream of
+garbage sounds like it should produce checksum failures. It does not: a checksum is only
+reached after a sync pair, and neither NMEA nor a corrupted bus contains one.
+
+So the counters cannot tell a healthy misconfigured receiver from a wiring fault, and the
+two have nothing in common as fixes. The firmware now logs the first bytes as text for
+exactly this reason: NMEA reads as a sentence, a corrupted bus does not.
 
 ### Capturing a boot log needs DTR held low, or you get silence
 
@@ -164,9 +182,9 @@ pack build fails rather than shipping a promotion that does not meet this. Full 
 
 | Blocked on | Issues |
 |---|---|
-| **A Qwiic cable** — satellite count climbing to a fix, the gap counter tripping on-device, a promoted circuit arming the engine | [#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178), [#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18), [#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139) |
+| **Configuring the receiver to emit UBX** — satellite count climbing to a fix, the gap counter tripping on-device, a promoted circuit arming the engine. This is the one that gates the rest | [#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16), then [#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178), [#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18), [#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139) |
 | **Driving a circuit** — one lap time per lap, heading discrimination, lane position, a lap readable in Review | [#184](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/184), [#53](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/53) |
-| **Reading the board's label** — whether GPIO43/44 are broken out, and the I2C socket's pin order | [#181](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/181), [#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9) |
+| **Reading the board's label** — the I2C socket's pin order, now used successfully but still never read | [#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9) |
 
 ### Open decisions
 
@@ -178,9 +196,11 @@ than tidy-ups:
   that actually runs on the device persists it and runs timer-only, so the driver keeps the
   circuit name. The same question, answered two ways.
   [#187](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/187)
-- **Is a USB-UART adapter on UART0 still wanted?** It is the only way to capture a boot
-  following a genuine power cycle, which is now the sole case the scriptable capture cannot
-  reach. [#181](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/181)
+- **Should the Diagnostics GNSS page itself distinguish a bus fault from an absent
+  receiver?** `SubsystemState` has no vocabulary for the difference and widening it would
+  change a contract the simulator shares, so the distinction is drawn in the log instead —
+  in six named stages. That is arguably the better answer, but it is not the one
+  [#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178) asked for.
 
 ## Conventions worth knowing
 

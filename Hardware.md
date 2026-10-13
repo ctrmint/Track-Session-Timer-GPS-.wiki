@@ -7,16 +7,32 @@ and
 [docs/HARDWARE_INTEGRATION.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/HARDWARE_INTEGRATION.md);
 this page is the orientation and the warnings.
 
-## Read this before plugging anything in
+## The receiver is connected, and it works
 
-**The Waveshare has two physically identical SH1.0 4-pin sockets, one UART and one I2C.**
-The UART block's rear label reads `UART, GND, 3v3, TX, RX`. **The I2C block's pin order has
-never been reported.** If its power ordering differs, a board-to-board cable puts 3.3 V onto
-a data line and something dies.
+As of 13 October 2026 the Qwiic cable has arrived, the receiver is on the I2C socket, and
+the device talks to it. Nothing was damaged in the process.
 
-Check the label before connecting the receiver. This is the only step in the project that
-can destroy hardware, and it is still open as
-[#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9).
+The receiver is **not yet producing fixes the firmware can use**, for exactly one reason: it
+is in its factory default, which emits NMEA, and the firmware parses UBX. So the bytes
+arrive and no frame parses. Configuring it is
+[#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16), and that single step
+is now what stands between this device and a lap time.
+
+The NMEA it sends shows the receiver already has a **valid fix indoors**, on multiple
+constellations. Acquisition and the antenna are not going to be the hard part.
+
+### The socket warning, and what became of it
+
+The Waveshare has two physically identical SH1.0 4-pin sockets, one UART and one I2C. The
+concern on [#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9) was that the
+I2C block's pin order had never been reported, so if its power ordering differed from the
+UART block's, a board-to-board cable could put 3.3 V onto a data line.
+
+A standard Qwiic cable has now been used on that socket without incident, so this is no
+longer a hazard. It is still not an *answer*: the pin order was established by a connection
+that happened to work rather than read off the board, which covers the one cable that was
+used and nothing else. Check the label anyway before using a cable you have not used before,
+particularly a home-made one.
 
 ## The parts
 
@@ -131,7 +147,24 @@ settings: source=0 current-format=1, mode track-day
 track catalog: built (26 discovered, 26 loaded, 0 rejected, cap 32)
 gnss: transport attached over i2c
 ready screen presented on the 600x450 panel
+gnss: searching (sats 7, polls 412, bytes 38104, frames 331, ..., 24.9 Hz)
+gnss: fix accepted (sats 11, ..., accepted 1, rejected 331, 25.0 Hz)
 ```
+
+`gnss: transport attached over i2c` is weaker than it reads: it means only that the I2C
+driver accepted an address, since adding a device to the bus never talks to the chip. The
+**stage lines after it** are what report a receiver. They are logged on every change, with
+six named stages ordered the way the link actually fails — `bus unreadable`, `bus ok,
+receiver silent`, `bytes arriving, no valid frame`, `ubx arriving, no nav-pvt`, `searching`,
+`fix accepted` — so the cause is named rather than left as "no fix". The third of those also
+logs the receiver's first bytes as text, because neither NMEA nor a corrupted bus produces a
+checksum error and the bytes are the only thing that tells them apart.
+
+Note that an NMEA sentence contains a position, so a captured boot log is as sensitive as
+the place it was captured.
+
+Full detail in
+[DEVELOPMENT_SETUP.md](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/DEVELOPMENT_SETUP.md).
 
 `settings: source=0` means the stored configuration was read in its current format; a
 non-zero value means it was migrated from an older one on that boot. The track counts depend
@@ -146,27 +179,28 @@ make it into the catalog.
 | microSD, settings persistence, session lifecycle | working, survives power cycle |
 | QMI8658 IMU, gyro-tracked attitude, G recording | working |
 | Boot log capture over USB | working |
-| **GNSS receiver** | **never connected.** The transport attaches and reports itself at boot, but no part of the chain has met a real receiver |
+| I2C transport and DDC protocol | **working on hardware.** The receiver answers at `0x42` and its bytes reach the pipeline |
+| **GNSS fixes** | **not yet.** The receiver is healthy and has a fix, but emits NMEA where the firmware parses UBX, so nothing parses ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)) |
 | RTC | present, not driven |
 | Vehicle power path, enclosure, antenna mounting | not built |
 
-The receiver and antenna are in hand. The **Qwiic cables are not**, and that single missing
-cable is what stands between the device and a lap time.
+## What happens next
 
-## When the cables arrive
-
-In order, because the first step is the irreversible one:
-
-1. **Read the I2C socket's label** and confirm its pin order before connecting anything
-   ([#9](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/9)).
-2. Connect the receiver over Qwiic and check **GPS Only** mode: a satellite count that
-   climbs, then a fix, outdoors.
-3. Confirm bus faults and a silent receiver are distinguishable on the Diagnostics GNSS page
+1. **Configure the receiver to emit UBX NAV-PVT and silence NMEA**
+   ([#16](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/16)). Everything below
+   waits behind this one step. The M9N takes `UBX-CFG-VALSET` with configuration keys, not
+   the `UBX-CFG-MSG` of older u-blox guides — and the configuration must be written
+   somewhere that survives a power cycle, or the device works on the bench and fails in the
+   car.
+2. Check **GPS Only**: a satellite count that climbs, then a fix
    ([#178](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/178)).
-4. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
+3. Starve the poll deliberately and watch the gap counter trip on the device. The host tests
    prove the logic; they do not prove the wiring
    ([#18](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/18)).
-5. Select Donington Park and confirm the timing engine arms
+4. Select Donington Park and confirm the timing engine arms
    ([#139](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/139)).
+5. Drive the Test Circuit and capture its gates on the device
+   ([#184](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/184),
+   [#37](https://github.com/ctrmint/Track-Session-Timer-GPS-/issues/37)).
 6. Only then the UART stage, which needs soldering and the console moved first
    ([ADR-005](https://github.com/ctrmint/Track-Session-Timer-GPS-/blob/main/docs/decisions/ADR-005-gnss-transport.md)).
