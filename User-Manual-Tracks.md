@@ -35,12 +35,38 @@ a plain timer instead.
 
 ## Making a circuit timing-ready
 
-A provisional circuit is promoted by **capturing its geometry on the device**: driving the
-circuit so the timer records where the lines actually are, from the same receiver that will
-later time against them.
+A provisional circuit is promoted by **capturing its geometry on the device**: recording
+where the lines actually are, with the same receiver that will later time against them.
 
 That is the only route for a road circuit, where there is no pit lane to identify the
 start/finish straight and no second independent source to check a line against.
+
+### Capturing the gates
+
+**Hold** -> `SETUP` -> `CAPTURE GATES`. It works on the circuit currently loaded, so choose
+your track first.
+
+The screen has its own buttons rather than the usual swipes, and it walks you through eight
+points - a left and a right end for each of the four lines: start, finish, pit entry and
+pit exit. For each one, park on the point, wait for the accuracy reading to settle, and
+capture it.
+
+Three things it will refuse to do, all deliberately:
+
+- **It will not capture while you are moving.** A line is a position, and a position taken
+  at speed is a guess.
+- **It will not capture while a session is running.**
+- **It will not save a partial or impossible set of lines.** An invalid capture never
+  replaces a definition that already works.
+
+Once all eight are captured and saved, the circuit is marked **device captured** and
+**timing arms** - no restart needed. Your capture is written to its own area of the card,
+so it can never be confused with a supplied pack and wiping a downloaded pack cannot delete
+your work.
+
+Allow time and a clear view of the sky. Eight points, each wanting the receiver settled, is
+not a two-minute job - and it is worth doing once, properly, because every lap time
+afterwards is measured against it.
 
 ## Reading the track line on Ready
 

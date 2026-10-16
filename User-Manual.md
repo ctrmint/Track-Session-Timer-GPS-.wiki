@@ -11,7 +11,7 @@ one gesture you cannot guess, and the one thing that stops the timer working out
 | --- | --- |
 | **[Getting Started](User-Manual-Getting-Started)** | First power-on, what you see, and your first session |
 | **[Moving Around](User-Manual-Navigation)** | The five gestures, and a map of every menu |
-| **[Modes](User-Manual-Modes)** | The seven modes and when to use each |
+| **[Modes](User-Manual-Modes)** | The eight modes and when to use each |
 | **[The Session Screens](User-Manual-Sessions)** | Ready, running, rest and review |
 | **[Settings](User-Manual-Settings)** | Every setting, what it does, and what it accepts |
 | **[Tracks](User-Manual-Tracks)** | Choosing a circuit, and why timing may not arm |

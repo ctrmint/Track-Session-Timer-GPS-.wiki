@@ -34,6 +34,20 @@ Correct. The heading comes from your direction of travel, and a stationary car h
 The device has no magnetic sensor, so it cannot tell you which way you are facing — only
 which way you are going. Drive, and the marker appears.
 
+### A 0-X run shows a red number and LOST FIX
+
+The receiver stopped reporting part-way through. The number is where the run had got to,
+not a result, which is why it is red rather than green - a run that lost its fixes stops
+counting in exactly the way arriving at the target does, and the two must never look alike.
+
+Tap to reset, give the receiver a clear view of the sky, and run again.
+
+### 0-X shows NO SPEED while the fix looks fine
+
+The fix is fine. The receiver is simply not confident enough about how fast you are going
+to measure against - and a time produced then would be a reading of its uncertainty rather
+than of the car. Common under trees, between buildings, or shortly after a cold start.
+
 ### The clock is an hour out in summer
 
 Correct. It reads **GMT** all year and is labelled `GMT` on screen. British Summer Time is

@@ -50,7 +50,7 @@ you are, so you are never more than one deliberate gesture from the timer.
 
 **REVIEW** opens the last recorded sessions, one card per value, swipe to read through.
 
-**MODE** lists the seven modes. Tapping one applies it immediately and returns you to the
+**MODE** lists the eight modes. Tapping one applies it immediately and returns you to the
 timer — choosing a mode is the whole interaction. The title shows the mode currently in
 force, so you can see what is set before changing it.
 
@@ -62,9 +62,12 @@ applies it and returns.
 
 **SETUP** has three entries:
 
-- `DEVICE SETTINGS` — the eleven settings, each on its own screen
-- `G-METER` — the cornering-force display
-- `DISPLAY` — brightness and orientation
+- `DEVICE SETTINGS` — the twelve settings, each on its own screen
+- `CAPTURE GATES` — record a circuit's start, finish and pit lines from where you are
+  parked, which is what makes a provisional circuit able to time laps. See
+  [Tracks](User-Manual-Tracks)
+- `0-X TARGET` — the speed a 0-X run is timed to, opened directly
+- `G-METER` and `DISPLAY` — drawn, but not yet connected to anything
 
 **DIAGNOSTICS** is four pages of what the hardware is doing. See
 [Diagnostics](User-Manual-Diagnostics).

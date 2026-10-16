@@ -6,7 +6,7 @@
 want, tap to open it, tap a value to apply it. Changes are saved immediately and survive a
 power cycle.
 
-## The eleven settings
+## The twelve settings
 
 They appear in this order.
 
@@ -23,6 +23,7 @@ They appear in this order.
 | **NIGHT BRIGHT** | 25 / 50 / 75 / 100% | Screen brightness in the dark |
 | **AUTO DIM** | `OFF` / `ON` | Dims the screen when the car is stationary |
 | **ORIENTATION** | 0 / 90 / 180 / 270 / `AUTO` | Which way up the display sits |
+| **0-X TARGET** | 30 / 40 / 50 / 60 / 70 / 100 mph | The speed a 0-X run is timed to |
 
 ## The three time settings
 
@@ -52,6 +53,12 @@ trigger more easily; raise it if the session starts over kerbs or bumps.
 
 **ORIENTATION** — fix it to one of the four rotations, or `AUTO` to let the motion sensor
 decide. Fix it if the mount puts the device at an angle that confuses automatic selection.
+
+## A shortcut to the 0-X target
+
+`0-X TARGET` has its own entry one level up: **hold** -> `SETUP` -> `0-X TARGET` opens the
+speed list directly, rather than making you swipe through twelve settings to reach the one
+you came for. It is the same setting either way - set it in whichever place you find first.
 
 ## Settings that are not here
 
