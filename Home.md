@@ -4,8 +4,11 @@ A standalone GPS lap timer for track days: a Waveshare ESP32-S3 board with a 600
 a microSD card, a QMI8658 IMU and a u-blox NEO-M9N receiver. It runs a session end to end —
 countdown, overrun, rest — records lap and G data to the card, and survives a power cycle.
 
-This wiki holds orientation and the things that are easy to get wrong. The repository holds
-the authoritative detail; every link below points into it.
+**Using the device? Start with the [User Manual](User-Manual)** - every screen and every
+setting, walked through.
+
+The rest of this wiki holds orientation and the things that are easy to get wrong. The
+repository holds the authoritative detail; every link below points into it.
 
 ## Where the project actually is
 
@@ -16,7 +19,8 @@ the authoritative detail; every link below points into it.
 | IMU, gyro-tracked attitude, G recording | working |
 | Session logging and Review | working |
 | **GNSS** | **working on hardware.** 20 Hz accepted fixes, every frame passing the quality gate |
-| Lap timing engine, lap state machine | built and host-tested, **never seen a fix** — nothing consumes the fix queue yet |
+| Lap timing engine, lap state machine | **wired to the fix queue and running on hardware.** Fixes reach the timing task, lap events drain back |
+| **A timed lap** | **not yet.** No circuit on the card has validated geometry, so the engine never arms (#139, #184) |
 
 **GNSS works.** As of 13 October 2026 the receiver is connected over I2C, configured by the
 firmware at boot, and delivering accepted fixes on hardware: 20 Hz as configured, 49 frames,
